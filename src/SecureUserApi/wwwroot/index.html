@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Təhlükəsiz İstifadəçi Hesabları Portalı | SecureUserApi</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="shield-badge">🛡️</div>
+      <div>
+        <h1>SecureUserApi</h1>
+        <p>Təhlükəsiz İstifadəçi Hesablarının İdarə Edilməsi Portalı</p>
+      </div>
+    </div>
+    <nav class="top-links">
+      <a href="/swagger" target="_blank" rel="noopener" class="btn btn-outline">Swagger / OpenAPI</a>
+      <span id="authStatusBadge" class="status-pill status-anon">Sessiya: Qonaq</span>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="security-banner">
+      <div class="pill">Argon2id Hashing</div>
+      <div class="pill">5-Attempt Account Lockout</div>
+      <div class="pill">Rate Limiting (429)</div>
+      <div class="pill">Anti-User Enumeration</div>
+      <div class="pill">One-Time SHA-256 Reset Token</div>
+      <div class="pill">JWT + TokenVersion Revocation</div>
+      <div class="pill">Log Redaction</div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="auth">Giriş &amp; Qeydiyyat</button>
+      <button class="tab" data-tab="recovery">Parol Bərpası (Token)</button>
+      <button class="tab" data-tab="dashboard">İstifadəçi Paneli</button>
+      <button class="tab" data-tab="lab">Təhlükəsizlik Laboratoriyası</button>
+    </div>
+
+    <!-- TAB 1: AUTH -->
+    <section id="tab-auth" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Yeni Hesab Qeydiyyatı</h2>
+          <p class="muted">Parol Argon2id ilə duzlanaraq heşlənir; güclü parol siyasəti tətbiq olunur.</p>
+          <form id="registerForm" class="form">
+            <label>Ad və Soyad
+              <input type="text" id="regFullName" placeholder="Eldar Səmədov" required minlength="2" maxlength="100" />
+            </label>
+            <label>E-poçt ünvanı
+              <input type="email" id="regEmail" placeholder="eldar@example.com" required />
+            </label>
+            <label>Parol
+              <input type="password" id="regPassword" placeholder="Minimum 10 simvol (A-z, 0-9, !@#)" required />
+            </label>
+            <div class="strength-wrap">
+              <div id="strengthBar" class="strength-bar"></div>
+            </div>
+            <small id="strengthText" class="muted">Güclü parol: ≥10 simvol, böyük/kiçik hərf, rəqəm, xüsusi simvol</small>
+            <button type="submit" class="btn btn-primary">Qeydiyyatdan keç</button>
+          </form>
+          <pre id="registerResult" class="output"></pre>
+        </div>
+
+        <div class="card">
+          <h2>Sistemə Giriş (JWT)</h2>
+          <p class="muted">5 ardıcıl səhv cəhddən sonra hesab 15 dəqiqəlik bloklanır (HTTP 423).</p>
+          <form id="loginForm" class="form">
+            <label>E-poçt ünvanı
+              <input type="email" id="loginEmail" placeholder="eldar@example.com" required />
+            </label>
+            <label>Parol
+              <input type="password" id="loginPassword" placeholder="Parolunuzu daxil edin" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Daxil ol</button>
+          </form>
+          <pre id="loginResult" class="output"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RECOVERY -->
+    <section id="tab-recovery" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. Parol Bərpa Sorğusu</h2>
+          <p class="muted">Mövcud olan və olmayan hesablar üçün eyni cavab qaytarılır (Anti-User Enumeration).</p>
+          <form id="forgotForm" class="form">
+            <label>E-poçt ünvanı
+              <input type="email" id="forgotEmail" placeholder="eldar@example.com" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Bərpa təlimatı göndər</button>
+          </form>
+          <pre id="forgotResult" class="output"></pre>
+
+          <div class="sandbox-box">
+            <div class="sandbox-head">
+              <h3>Development Sandbox E-poçt Qutusu</h3>
+              <button type="button" id="refreshOutboxBtn" class="btn btn-sm">Yenilə</button>
+            </div>
+            <p class="muted small">Real SMTP olmadan test üçün son yaradılan tokeni göstərir (DB-də yalnız SHA-256 hash saxlanılır).</p>
+            <div id="outboxList" class="outbox-list">Hələ sorğu yoxdur.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>2. Birdəfəlik Tokenlə Parolu Yenilə</h2>
+          <p class="muted">Token ilk istifadədə <code>UsedAtUtc</code> ilə bağlanır; təkrar istifadə bloklanır.</p>
+          <form id="resetForm" class="form">
+            <label>Birdəfəlik Bərpa Tokeni
+              <input type="text" id="resetToken" placeholder="Sandbox qutusundan tokeni buraya daxil edin" required />
+            </label>
+            <label>Yeni Parol
+              <input type="password" id="resetNewPassword" placeholder="Yeni güclü parol" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Parolu bərpa et</button>
+          </form>
+          <pre id="resetResult" class="output"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>İstifadəçi Profili &amp; Sessiya</h2>
+            <div class="btn-row">
+              <button type="button" id="refreshProfileBtn" class="btn btn-sm">Profili yenilə</button>
+              <button type="button" id="logoutAllBtn" class="btn btn-sm btn-danger">Bütün sessiyaları ləğv et</button>
+            </div>
+          </div>
+          <pre id="profileResult" class="output">Giriş etdikdən sonra profil məlumatları burada görünəcək.</pre>
+
+          <h3>Parolu Dəyişdir</h3>
+          <form id="changePasswordForm" class="form">
+            <label>Cari Parol
+              <input type="password" id="currentPassword" required />
+            </label>
+            <label>Yeni Parol
+              <input type="password" id="newPassword" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Parolu yenilə</button>
+          </form>
+          <pre id="changePasswordResult" class="output"></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Şəxsi Təhlükəsizlik Audit Jurnalı</h2>
+            <button type="button" id="refreshAuditBtn" class="btn btn-sm">Jurnalı yenilə</button>
+          </div>
+          <p class="muted">Bütün parol və tokenlər loglardan kənarlaşdırılır, e-poçtlar maskalanır.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vaxt (UTC)</th>
+                  <th>Hadisə</th>
+                  <th>Status</th>
+                  <th>Təfərrüat</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody">
+                <tr><td colspan="4" class="muted">Məlumat yoxdur.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SECURITY LAB -->
+    <section id="tab-lab" class="tab-panel">
+      <div class="card">
+        <h2>Canlı Təhlükəsizlik Sınaq Laboratoriyası</h2>
+        <p class="muted">Bu bölmə API-nin mühafizə mexanizmlərini bir kliklə praktiki yoxlamaq üçündür.</p>
+
+        <div class="lab-controls">
+          <label>Hədəf E-poçt (Test hesabı)
+            <input type="email" id="labEmail" value="labtest@example.com" />
+          </label>
+          <div class="lab-buttons">
+            <button type="button" id="btnTestBruteForce" class="btn btn-warn">1. Brute Force (6 səhv cəhd) Sınağı</button>
+            <button type="button" id="btnTestEnumeration" class="btn btn-primary">2. User Enumeration Müqayisəsi</button>
+            <button type="button" id="btnTestSqli" class="btn btn-primary">3. SQL Injection Payload Sınağı</button>
+            <button type="button" id="btnTestRateLimit" class="btn btn-danger">4. Rate Limiting (429) Sınağı</button>
+          </div>
+        </div>
+
+        <pre id="labOutput" class="output lab-output">Sınaq seçin...</pre>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# .NET Build artifacts
+bin/
+obj/
+out/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+
+# Secrets & Environment
+.env
+.env.local
+appsettings.Development.local.json
+secrets.json
+
+# Logs & Test artifacts
+logs/
+*.log
+TestResults/
+coverage*.xml
+coverage*.json
+
+# OS / Temp
+Thumbs.db
+.DS_Store
+*.tmp
+~$*.docx
+~$*.pptx
