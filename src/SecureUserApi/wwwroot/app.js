@@ -1,11 +1,13 @@
 (() => {
-  let accessToken = sessionStorage.getItem("secureUserApi_jwt") || "";
+  // Auth is carried by an HttpOnly cookie; JavaScript never sees the JWT
+  let isAuthenticated = false;
+  let sessionEmail = "";
 
   const authBadge = document.getElementById("authStatusBadge");
 
-  function updateAuthStatus(email) {
-    if (accessToken) {
-      authBadge.textContent = email ? `Sessiya: ${email}` : "Sessiya: Aktiv (JWT)";
+  function updateAuthStatus() {
+    if (isAuthenticated) {
+      authBadge.textContent = sessionEmail ? `Sessiya: ${sessionEmail}` : "Sessiya: Aktiv (HttpOnly cookie)";
       authBadge.className = "status-pill status-auth";
     } else {
       authBadge.textContent = "Sessiya: Qonaq";
@@ -24,14 +26,12 @@
     });
   });
 
-  async function apiCall(path, method = "GET", body = null, useAuth = false) {
-    const headers = { "Content-Type": "application/json" };
-    if (useAuth && accessToken) {
-      headers["Authorization"] = `Bearer ${accessToken}`;
-    }
+  async function apiCall(path, method = "GET", body = null) {
+    const headers = { "Content-Type": "application/json", "X-Requested-With": "XMLHttpRequest" };
     const res = await fetch(path, {
       method,
       headers,
+      credentials: "include",
       body: body ? JSON.stringify(body) : null
     });
     const text = await res.text();
@@ -103,10 +103,10 @@
       password: document.getElementById("loginPassword").value
     });
     showResult("loginResult", res);
-    if (res.ok && res.data?.accessToken) {
-      accessToken = res.data.accessToken;
-      sessionStorage.setItem("secureUserApi_jwt", accessToken);
-      updateAuthStatus(res.data.user?.email);
+    if (res.ok && res.data?.user) {
+      isAuthenticated = true;
+      sessionEmail = res.data.user.email || "";
+      updateAuthStatus();
       await loadDashboard();
     }
   });
@@ -159,23 +159,22 @@
 
   // Dashboard
   async function loadDashboard() {
-    if (!accessToken) {
-      document.getElementById("profileResult").textContent = "Aktiv JWT sessiyası yoxdur. Əvvəlcə daxil olun.";
-      return;
-    }
-    const profileRes = await apiCall("/api/users/me", "GET", null, true);
-    showResult("profileResult", profileRes);
+    const profileRes = await apiCall("/api/users/me");
     if (profileRes.status === 401) {
-      accessToken = "";
-      sessionStorage.removeItem("secureUserApi_jwt");
+      isAuthenticated = false;
+      sessionEmail = "";
       updateAuthStatus();
+      document.getElementById("profileResult").textContent = "Aktiv sessiya yoxdur. Əvvəlcə daxil olun.";
       return;
     }
+    showResult("profileResult", profileRes);
     if (profileRes.ok) {
-      updateAuthStatus(profileRes.data.email);
+      isAuthenticated = true;
+      sessionEmail = profileRes.data.email;
+      updateAuthStatus();
     }
 
-    const auditRes = await apiCall("/api/users/me/audit-logs?take=15", "GET", null, true);
+    const auditRes = await apiCall("/api/users/me/audit-logs?take=15");
     const tbody = document.getElementById("auditTableBody");
     tbody.innerHTML = "";
     if (!auditRes.ok || !Array.isArray(auditRes.data) || auditRes.data.length === 0) {
@@ -198,11 +197,11 @@
   document.getElementById("refreshAuditBtn").addEventListener("click", loadDashboard);
 
   document.getElementById("logoutAllBtn").addEventListener("click", async () => {
-    const res = await apiCall("/api/auth/logout-all", "POST", null, true);
+    const res = await apiCall("/api/auth/logout-all", "POST");
     showResult("profileResult", res);
     if (res.ok) {
-      accessToken = "";
-      sessionStorage.removeItem("secureUserApi_jwt");
+      isAuthenticated = false;
+      sessionEmail = "";
       updateAuthStatus();
     }
   });
@@ -212,11 +211,11 @@
     const res = await apiCall("/api/auth/change-password", "POST", {
       currentPassword: document.getElementById("currentPassword").value,
       newPassword: document.getElementById("newPassword").value
-    }, true);
+    });
     showResult("changePasswordResult", res);
     if (res.ok) {
-      accessToken = "";
-      sessionStorage.removeItem("secureUserApi_jwt");
+      isAuthenticated = false;
+      sessionEmail = "";
       updateAuthStatus();
     }
   });
@@ -283,7 +282,5 @@
       .replaceAll("'", "&#039;");
   }
 
-  if (accessToken) {
-    loadDashboard();
-  }
+  loadDashboard();
 })();

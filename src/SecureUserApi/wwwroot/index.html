@@ -28,7 +28,7 @@
       <div class="pill">Rate Limiting (429)</div>
       <div class="pill">Anti-User Enumeration</div>
       <div class="pill">One-Time SHA-256 Reset Token</div>
-      <div class="pill">JWT + TokenVersion Revocation</div>
+      <div class="pill">JWT + HttpOnly Cookie</div>
       <div class="pill">Log Redaction</div>
     </section>
 
@@ -66,7 +66,7 @@
 
         <div class="card">
           <h2>Sistemə Giriş (JWT)</h2>
-          <p class="muted">5 ardıcıl səhv cəhddən sonra hesab 15 dəqiqəlik bloklanır (HTTP 423).</p>
+          <p class="muted">5 ardıcıl səhv cəhddən sonra hesab 15 dəqiqəlik bloklanır (HTTP 423). Portal JWT-ni HttpOnly cookie kimi saxlayır — JavaScript tokeni oxuya bilmir.</p>
           <form id="loginForm" class="form">
             <label>E-poçt ünvanı
               <input type="email" id="loginEmail" placeholder="eldar@example.com" required />

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SecureUserApi.DTOs;
+using SecureUserApi.Security;
 using SecureUserApi.Services;
 
 namespace SecureUserApi.Controllers;
@@ -36,6 +37,14 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken ct)
     {
         ServiceResult<AuthResponse> result = await authService.LoginAsync(request, GetContextInfo(), ct);
+        if (result.Success && result.Data is not null)
+        {
+            Response.Cookies.Append(
+                AuthCookie.Name,
+                result.Data.AccessToken,
+                AuthCookie.CreateOptions(Request.IsHttps, result.Data.ExpiresAtUtc));
+        }
+
         return ToActionResult(result);
     }
 
@@ -53,6 +62,11 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         }
 
         ServiceResult<MessageResponse> result = await authService.ChangePasswordAsync(userId, request, GetContextInfo(), ct);
+        if (result.Success)
+        {
+            ClearAuthCookie();
+        }
+
         return ToActionResult(result);
     }
 
@@ -77,6 +91,11 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
     {
         ServiceResult<MessageResponse> result = await authService.ResetPasswordAsync(request, GetContextInfo(), ct);
+        if (result.Success)
+        {
+            ClearAuthCookie();
+        }
+
         return ToActionResult(result);
     }
 
@@ -93,8 +112,16 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         }
 
         ServiceResult<MessageResponse> result = await authService.LogoutAllSessionsAsync(userId, GetContextInfo(), ct);
+        if (result.Success)
+        {
+            ClearAuthCookie();
+        }
+
         return ToActionResult(result);
     }
+
+    private void ClearAuthCookie() =>
+        Response.Cookies.Delete(AuthCookie.Name, AuthCookie.CreateOptions(Request.IsHttps));
 
     private bool TryGetUserId(out Guid userId)
     {

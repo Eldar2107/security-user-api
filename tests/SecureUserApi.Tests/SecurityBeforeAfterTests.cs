@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SecureUserApi.Data;
 using SecureUserApi.DTOs;
 using SecureUserApi.Entities;
+using SecureUserApi.Middleware;
 using SecureUserApi.Security;
 using SecureUserApi.Services;
 using Serilog;
@@ -503,6 +504,74 @@ public sealed class SecurityBeforeAfterTests
 
         var res = await client.GetAsync("/api/dev-sandbox/outbox");
         Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_SetsHttpOnlyCookie_AndCookieAuthenticatesWithoutBearerHeader()
+    {
+        await using var factory = new TestWebAppFactory();
+        using HttpClient client = factory.CreateClient();
+
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
+        {
+            FullName = "Cookie User",
+            Email = "cookie.user@example.com",
+            Password = StrongPassword1
+        });
+
+        var loginRes = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+        {
+            Email = "cookie.user@example.com",
+            Password = StrongPassword1
+        });
+        Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
+
+        Assert.True(loginRes.Headers.TryGetValues("Set-Cookie", out var setCookieValues));
+        string authCookieHeader = setCookieValues!.First(c => c.StartsWith($"{AuthCookie.Name}=", StringComparison.Ordinal));
+        Assert.Contains("httponly", authCookieHeader, StringComparison.OrdinalIgnoreCase);
+
+        // Fresh client: authentication must work with the cookie alone (no Authorization header)
+        using HttpClient cookieClient = factory.CreateClient();
+        var meRequest = new HttpRequestMessage(HttpMethod.Get, "/api/users/me");
+        meRequest.Headers.Add("Cookie", authCookieHeader.Split(';')[0]);
+        var meRes = await cookieClient.SendAsync(meRequest);
+        Assert.Equal(HttpStatusCode.OK, meRes.StatusCode);
+    }
+
+    [Fact]
+    public async Task CookieAuthenticatedUnsafeRequest_RequiresCsrfHeader()
+    {
+        await using var factory = new TestWebAppFactory();
+        using HttpClient client = factory.CreateClient();
+
+        await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
+        {
+            FullName = "Csrf User",
+            Email = "csrf.user@example.com",
+            Password = StrongPassword1
+        });
+
+        var loginRes = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest
+        {
+            Email = "csrf.user@example.com",
+            Password = StrongPassword1
+        });
+        Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
+        Assert.True(loginRes.Headers.TryGetValues("Set-Cookie", out var setCookieValues));
+        string authCookie = setCookieValues!.First(c => c.StartsWith($"{AuthCookie.Name}=", StringComparison.Ordinal)).Split(';')[0];
+
+        using HttpClient cookieClient = factory.CreateClient();
+
+        var blockedRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout-all");
+        blockedRequest.Headers.Add("Cookie", authCookie);
+        var blockedRes = await cookieClient.SendAsync(blockedRequest);
+        Assert.Equal(HttpStatusCode.Forbidden, blockedRes.StatusCode);
+
+        var allowedRequest = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout-all");
+        allowedRequest.Headers.Add("Cookie", authCookie);
+        allowedRequest.Headers.Add(CsrfProtectionMiddleware.RequiredHeader, CsrfProtectionMiddleware.RequiredHeaderValue);
+        var allowedRes = await cookieClient.SendAsync(allowedRequest);
+        Assert.Equal(HttpStatusCode.OK, allowedRes.StatusCode);
     }
 
     [Fact]

@@ -92,6 +92,18 @@ builder.Services
 
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                // Swagger/API clients use the Authorization header; the portal uses the HttpOnly cookie
+                if (!context.Request.Headers.ContainsKey("Authorization") &&
+                    context.Request.Cookies.TryGetValue(AuthCookie.Name, out string? cookieToken) &&
+                    !string.IsNullOrWhiteSpace(cookieToken))
+                {
+                    context.Token = cookieToken;
+                }
+
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 string? userIdRaw = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -243,6 +255,7 @@ app.UseStaticFiles();
 
 app.UseRateLimiter();
 app.UseAuthentication();
+app.UseMiddleware<CsrfProtectionMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();

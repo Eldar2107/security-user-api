@@ -36,11 +36,12 @@ Müəssisədə istifadəçi qeydiyyatı, sistemə giriş, parol dəyişdirmə v�
 | **Təhlükəsiz Parol Heşləmə** | **Argon2id** (`m=19456 KB`, `t=2`, `p=1`, unikal 16-byte CSPRNG salt, `CryptographicOperations.FixedTimeEquals`). |
 | **Anti-User Enumeration** | Eyni HTTP status/JSON mesajları + mövcud olmayan istifadəçi üçün `VerifyDummy()` ilə timing attack normallaşdırması. |
 | **Birdəfəlik Bərpa Tokenləri** | 256-bit `RandomNumberGenerator` tokeni, DB-də yalnız SHA-256 `TokenHash`, `UsedAtUtc` kilidi, yeni sorğuda köhnə tokenlərin `IsRevoked = true` edilməsi. |
-| **JWT & Sessiya Ləğvi** | HS256 (≥256-bit key), `ClockSkew = TimeSpan.Zero`, `OnTokenValidated`-də DB `TokenVersion` yoxlaması (parol dəyişəndə köhnə JWT dərhal etibarsız olur). |
+| **JWT & Sessiya Ləğvi** | HS256 (≥256-bit key), `ClockSkew = TimeSpan.Zero`, `OnTokenValidated`-də DB `TokenVersion` yoxlaması. Portal üçün JWT **HttpOnly cookie** kimi saxlanılır (JS oxuya bilmir), Swagger/API müştəriləri `Bearer` header ilə işləyir. |
+| **CSRF Müdafiəsi** | Cookie ilə autentifikasiya olunan dəyişiklik sorğularında `SameSite=Strict` + `X-Requested-With` başlıq yoxlaması (`HTTP 403`); Bearer header ilə gələn API müştəriləri təsirlənmir. |
 | **Log Redaction** | Serilog `SensitiveDataDestructuringPolicy` — `Password`, `NewPassword`, `Token` sahələri `[REDACTED]`, e-poçtlar maskalanmış (`el***@...`). |
 | **SQL Injection Müdafiəsi** | 100% EF Core parametrləşdirilmiş LINQ sorğuları. |
 | **Giriş Validasiyası & DTO** | `DataAnnotations` + `StrongPasswordAttribute` (≥10 simvol, A-Z, a-z, 0-9, xüsusi simvol); DTO-da client `Role` injection bloklanır. |
-| **Token İfşasının Qarşısı** | JWT və bərpa tokenləri veb səhifədə açıq göstərilmir (`app.js` maskalayır); Dev-sandbox qutusu yalnız `Development` + lokal (loopback) sorğular üçün əlçatandır, digər hallarda `404`. |
+| **Token İfşasının Qarşısı** | JWT və bərpa tokenləri veb səhifədə açıq göstərilmir (`app.js` maskalayır). Portal autentifikasiyası HttpOnly cookie ilə aparılır — JavaScript JWT-ni oxuya bilmir; Swagger isə `Bearer` ilə test üçün istifadə olunur. Dev-sandbox qutusu yalnız `Development` + lokal (loopback) sorğular üçün əlçatandır, digər hallarda `404`. |
 | **Təhlükəsiz Xəta Emalı** | `GlobalExceptionHandler` (`RFC 7807 ProblemDetails` — stack trace gizlidir). |
 | **Məxfi Konfiqurasiya & HTTPS** | DB ConnectionString və `Jwt:Key` yalnız `dotnet user-secrets` / env dəyişənlərində saxlanılır; Production-da HSTS + HTTPS Redirection + CSP/X-Frame-Options başlıqları aktivdir. |
 

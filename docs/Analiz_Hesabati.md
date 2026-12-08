@@ -18,7 +18,7 @@ həm də "Before/After" xUnit təhlükəsizlik testləri daxildir.
 | Yoxlama | Nəticə |
 |---|---|
 | `dotnet build` | Uğurlu (xəta/xəbərdarlıq yoxdur) |
-| `dotnet test` | **11/11 test keçdi** (0 uğursuz) |
+| `dotnet test` | **13/13 test keçdi** (0 uğursuz) |
 | Veb portal `/` | `HTTP 200` |
 | Swagger UI `/swagger` | `HTTP 200` |
 | Dev-sandbox (lokal) | `HTTP 200` (boş qutu) |
@@ -59,6 +59,7 @@ docs/                            # Word/PPT hesabat, DFD/ER diaqramları, screen
 | Anti-User Enumeration | Eyni status/JSON cavabı + `VerifyDummy()` ilə timing normallaşdırması |
 | Bərpa tokeni | 256-bit random token, DB-də yalnız SHA-256 hash, birdəfəlik (`UsedAtUtc`), 15 dəq TTL |
 | JWT | HS256, ≥256-bit açar, `ClockSkew = Zero`, DB `TokenVersion` yoxlaması ilə ləğv |
+| Hibrid autentifikasiya | Portal → `HttpOnly; SameSite=Strict` cookie; Swagger/API → `Bearer` header; cookie sorğuları üçün CSRF `X-Requested-With` yoxlaması |
 | SQL Injection | 100% parametrləşdirilmiş EF Core LINQ |
 | Log təhlükəsizliyi | Serilog destructuring policy → parol/token `[REDACTED]`, e-poçt maskalanır |
 | Konfiqurasiya | Real secret-lər yalnız user-secrets/env; `appsettings.json`-da placeholder |
@@ -108,6 +109,17 @@ docs/                            # Word/PPT hesabat, DFD/ER diaqramları, screen
 - **Düzəliş:** Real `register`, `login`, `users/me` sorğuları ilə əvəz edildi.
 - **Fayl:** `SecureUserApi.http`
 
+### 4.5. Portal üçün hibrid HttpOnly cookie autentifikasiyası — Təkmilləşdirmə
+
+- **Problem:** Portal JWT-ni `sessionStorage`-da saxlayırdı; XSS zamanı token oxuna bilərdi.
+- **Düzəliş:** Login zamanı server `access_token` cookie-sini `HttpOnly; SameSite=Strict; Path=/`
+  parametrləri ilə qoyur; JS tokeni ümumiyyətlə görmür. Swagger/CLI isə `Bearer` header ilə
+  dəyişməz işləyir. Cookie ilə gələn dəyişiklik sorğuları üçün CSRF middleware
+  `X-Requested-With: XMLHttpRequest` başlığını tələb edir (əks halda `403`).
+- **Fayllar:** `Security/AuthCookie.cs`, `Middleware/CsrfProtectionMiddleware.cs`, `Program.cs`,
+  `Controllers/AuthController.cs`, `wwwroot/app.js`
+- **Test:** `Login_SetsHttpOnlyCookie_...`, `CookieAuthenticatedUnsafeRequest_RequiresCsrfHeader`
+
 ---
 
 ## 5. Gizli Məlumat (Secret) Yoxlaması
@@ -125,12 +137,12 @@ docs/                            # Word/PPT hesabat, DFD/ER diaqramları, screen
 
 ```
 dotnet test
-  Başarılı! - Başarısız: 0, Başarılı: 11, Toplam: 11
+  Başarılı! - Başarısız: 0, Başarılı: 13, Toplam: 13
 ```
 
 Test əhatəsi: brute force lockout, rate limiting, Argon2id duzlama, user enumeration,
 birdəfəlik token + JWT ləğvi, log redaksiyası, SQL injection, RBAC, güclü parol validasiyası,
-vaxtı keçmiş token, sandbox məhdudiyyəti.
+vaxtı keçmiş token, sandbox məhdudiyyəti, HttpOnly cookie autentifikasiyası və CSRF yoxlaması.
 
 **Runtime smoke test** (Development, `http://localhost:5083`):
 `/` → 200, `/swagger` → 200, `/app.js` maskalama funksiyası mövcud, `/api/dev-sandbox/outbox`
