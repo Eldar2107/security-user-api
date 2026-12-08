@@ -40,6 +40,7 @@ Müəssisədə istifadəçi qeydiyyatı, sistemə giriş, parol dəyişdirmə v�
 | **Log Redaction** | Serilog `SensitiveDataDestructuringPolicy` — `Password`, `NewPassword`, `Token` sahələri `[REDACTED]`, e-poçtlar maskalanmış (`el***@...`). |
 | **SQL Injection Müdafiəsi** | 100% EF Core parametrləşdirilmiş LINQ sorğuları. |
 | **Giriş Validasiyası & DTO** | `DataAnnotations` + `StrongPasswordAttribute` (≥10 simvol, A-Z, a-z, 0-9, xüsusi simvol); DTO-da client `Role` injection bloklanır. |
+| **Token İfşasının Qarşısı** | JWT və bərpa tokenləri veb səhifədə açıq göstərilmir (`app.js` maskalayır); Dev-sandbox qutusu yalnız `Development` + lokal (loopback) sorğular üçün əlçatandır, digər hallarda `404`. |
 | **Təhlükəsiz Xəta Emalı** | `GlobalExceptionHandler` (`RFC 7807 ProblemDetails` — stack trace gizlidir). |
 | **Məxfi Konfiqurasiya & HTTPS** | DB ConnectionString və `Jwt:Key` yalnız `dotnet user-secrets` / env dəyişənlərində saxlanılır; Production-da HSTS + HTTPS Redirection + CSP/X-Frame-Options başlıqları aktivdir. |
 
@@ -123,7 +124,7 @@ Açılan ünvanlar:
 | `GET` | `/api/users/me/audit-logs` | JWT (`Bearer`) | İstifadəçinin şəxsi təhlükəsizlik audit jurnalı |
 | `GET` | `/api/admin/audit-logs` | JWT (`Admin`) | Qlobal audit jurnalları |
 | `POST` | `/api/admin/unlock/{userId}` | JWT (`Admin`) | Bloklanmış hesabın kilidini açır |
-| `GET` | `/api/dev-sandbox/outbox` | Yalnız Dev | Test üçün simulyasiya edilmiş bərpa e-poçt qutusu (Prod-da `404`) |
+| `GET` | `/api/dev-sandbox/outbox` | Yalnız Dev + lokal (loopback) | Test üçün simulyasiya edilmiş bərpa qutusu; tokenlər UI-da maskalanır, digər mühitlərdə `404` |
 
 ---
 
@@ -148,6 +149,7 @@ dotnet list package --vulnerable --include-transitive
 
 - **Word Hesabatı:** [docs/Hesabat_Tehlukesiz_Istifadeci_API.docx](docs/Hesabat_Tehlukesiz_Istifadeci_API.docx)
 - **PowerPoint Təqdimatı:** [docs/Teqdimat_Tehlukesiz_Istifadeci_API.pptx](docs/Teqdimat_Tehlukesiz_Istifadeci_API.pptx)
+- **Analiz və Təhlükəsizlik Hesabatı (Markdown):** [docs/Analiz_Hesabati.md](docs/Analiz_Hesabati.md)
 
 | Swagger / OpenAPI | Veb Portal (Qeydiyyat & Giriş) |
 |---|---|

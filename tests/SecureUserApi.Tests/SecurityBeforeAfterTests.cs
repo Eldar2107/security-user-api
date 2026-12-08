@@ -491,6 +491,21 @@ public sealed class SecurityBeforeAfterTests
     }
 
     [Fact]
+    public async Task DevSandboxOutbox_IsNotExposedOutsideDevelopment()
+    {
+        // Even if the sandbox flag is mistakenly enabled, production must return 404
+        await using var factory = new TestWebAppFactory
+        {
+            EnvironmentName = "Production",
+            EnableDevSandboxOutbox = true
+        };
+        using HttpClient client = factory.CreateClient();
+
+        var res = await client.GetAsync("/api/dev-sandbox/outbox");
+        Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
+    }
+
+    [Fact]
     public async Task ExpiredResetToken_IsRejectedAndPasswordRemainsUnchanged()
     {
         await using var factory = new TestWebAppFactory();

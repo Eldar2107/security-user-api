@@ -15,10 +15,12 @@ public sealed class TestWebAppFactory : WebApplicationFactory<Program>
 
     public int LoginRateLimitPermit { get; init; } = 30;
     public int ForgotRateLimitPermit { get; init; } = 20;
+    public string EnvironmentName { get; init; } = "Development";
+    public bool EnableDevSandboxOutbox { get; init; } = true;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("Jwt:Key", "TestOnly_SuperStrong_256Bit_SigningKey_ChangeInProd_2026!");
         builder.UseSetting("Jwt:Issuer", "SecureUserApi");
         builder.UseSetting("Jwt:Audience", "SecureUserApiClient");
@@ -31,7 +33,7 @@ public sealed class TestWebAppFactory : WebApplicationFactory<Program>
         builder.UseSetting("Security:LoginRateLimitWindowSeconds", "60");
         builder.UseSetting("Security:ForgotPasswordRateLimitPermit", ForgotRateLimitPermit.ToString());
         builder.UseSetting("Security:ForgotPasswordRateLimitWindowSeconds", "60");
-        builder.UseSetting("Security:EnableDevSandboxOutbox", "true");
+        builder.UseSetting("Security:EnableDevSandboxOutbox", EnableDevSandboxOutbox.ToString());
 
         builder.ConfigureServices(services =>
         {

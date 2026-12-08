@@ -100,7 +100,7 @@
               <h3>Development Sandbox E-poçt Qutusu</h3>
               <button type="button" id="refreshOutboxBtn" class="btn btn-sm">Yenilə</button>
             </div>
-            <p class="muted small">Real SMTP olmadan test üçün son yaradılan tokeni göstərir (DB-də yalnız SHA-256 hash saxlanılır).</p>
+            <p class="muted small">Yalnız lokal (loopback) Development mühitində işləyir; token səhifədə açıq göstərilmir, DB-də isə yalnız SHA-256 hash saxlanılır.</p>
             <div id="outboxList" class="outbox-list">Hələ sorğu yoxdur.</div>
           </div>
         </div>
@@ -110,7 +110,7 @@
           <p class="muted">Token ilk istifadədə <code>UsedAtUtc</code> ilə bağlanır; təkrar istifadə bloklanır.</p>
           <form id="resetForm" class="form">
             <label>Birdəfəlik Bərpa Tokeni
-              <input type="text" id="resetToken" placeholder="Sandbox qutusundan tokeni buraya daxil edin" required />
+              <input type="password" id="resetToken" autocomplete="off" placeholder="Sandbox qutusundakı 'İstifadə et' düyməsi ilə doldurun" required />
             </label>
             <label>Yeni Parol
               <input type="password" id="resetNewPassword" placeholder="Yeni güclü parol" required />

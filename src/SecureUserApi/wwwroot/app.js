@@ -40,9 +40,28 @@
     return { status: res.status, ok: res.ok, data: json };
   }
 
+  function maskToken(value) {
+    const token = String(value ?? "");
+    if (token.length <= 12) return "••••••";
+    return `${token.slice(0, 6)}…${token.slice(-4)}`;
+  }
+
+  // Tokens (JWT / reset) must never be rendered in clear text on the page
+  function redactForDisplay(value) {
+    if (Array.isArray(value)) return value.map(redactForDisplay);
+    if (value && typeof value === "object") {
+      const copy = {};
+      for (const [key, val] of Object.entries(value)) {
+        copy[key] = typeof val === "string" && /token/i.test(key) ? maskToken(val) : redactForDisplay(val);
+      }
+      return copy;
+    }
+    return value;
+  }
+
   function showResult(elId, result) {
     const el = document.getElementById(elId);
-    el.textContent = `HTTP ${result.status}\n` + JSON.stringify(result.data, null, 2);
+    el.textContent = `HTTP ${result.status}\n` + JSON.stringify(redactForDisplay(result.data), null, 2);
   }
 
   // Password strength meter
@@ -113,7 +132,7 @@
       const div = document.createElement("div");
       div.className = "outbox-item";
       const info = document.createElement("div");
-      info.innerHTML = `<strong>${escapeHtml(item.maskedEmail)}</strong><br><small>Token: <code>${escapeHtml(item.resetToken)}</code></small>`;
+      info.innerHTML = `<strong>${escapeHtml(item.maskedEmail)}</strong><br><small>Token: <code>${escapeHtml(maskToken(item.resetToken))}</code> (gizlədilib)</small>`;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn btn-sm btn-primary";

@@ -1,6 +1,27 @@
 @SecureUserApi_HostAddress = http://localhost:5083
+@accessToken = PASTE_ACCESS_TOKEN_HERE
 
-GET {{SecureUserApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### Yeni istifadəçi qeydiyyatı
+POST {{SecureUserApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Eldar Səmədov",
+  "email": "eldar@example.com",
+  "password": "StrongPass#2026"
+}
+
+### Sistemə giriş (cavabdakı accessToken-i aşağıya köçürün)
+POST {{SecureUserApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "eldar@example.com",
+  "password": "StrongPass#2026"
+}
+
+### Cari profil
+GET {{SecureUserApi_HostAddress}}/api/users/me
+Authorization: Bearer {{accessToken}}
 
 ###
