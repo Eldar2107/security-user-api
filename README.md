@@ -113,6 +113,8 @@ Açılan ünvanlar:
 
 ## API Endpointləri
 
+Cəmi **11 endpoint**: 6 auth, 2 istifadəçi, 2 admin və 1 dev-sandbox (yalnız Development) endpoint-i.
+
 | Metod | Yol | Autentifikasiya | Təsvir |
 |---|---|---|---|
 | `POST` | `/api/auth/register` | İcazəli | Yeni istifadəçi qeydiyyatı (`User` rolu, Argon2id) |
@@ -140,7 +142,7 @@ NuGet paketlərinin təhlükəsizlik yoxlaması:
 dotnet list package --vulnerable --include-transitive
 ```
 
-| 10/10 Before / After Test Nəticəsi | Paket Auditi & Serilog `[REDACTED]` |
+| 13/13 Before / After Test Nəticəsi | Paket Auditi & Serilog `[REDACTED]` |
 |---|---|
 | ![xUnit Tests](docs/screenshots/06_xunit_tests_passed.png) | ![Audit & Logs](docs/screenshots/08_serilog_redaction_and_vuln_audit.png) |
 
@@ -152,14 +154,10 @@ dotnet list package --vulnerable --include-transitive
 - **PowerPoint Təqdimatı:** [docs/Teqdimat_Tehlukesiz_Istifadeci_API.pptx](docs/Teqdimat_Tehlukesiz_Istifadeci_API.pptx)
 - **Analiz və Təhlükəsizlik Hesabatı (Markdown):** [docs/Analiz_Hesabati.md](docs/Analiz_Hesabati.md)
 
-| Swagger / OpenAPI | Veb Portal (Qeydiyyat & Giriş) |
+| Swagger / OpenAPI | Veb Portal — İstifadəçi Paneli |
 |---|---|
-| ![Swagger UI](docs/screenshots/01_swagger_ui.png) | ![Frontend Auth](docs/screenshots/02_frontend_auth.png) |
+| ![Swagger UI](docs/screenshots/01_swagger_ui.png) | ![Dashboard](docs/screenshots/03_frontend_dashboard.png) |
 
-| Təhlükəsizlik Laboratoriyası (423 Lockout) | Parol Bərpası (Anti-Enum & Replay Bloku) |
+| Təhlükəsizlik Laboratoriyası (423 Lockout) | PostgreSQL 18 Canlı Cədvəl Məlumatları |
 |---|---|
-| ![Security Lab](docs/screenshots/04_frontend_security_lab.png) | ![Recovery](docs/screenshots/05_frontend_recovery.png) |
-
-| İstifadəçi Paneli & Audit Jurnalı | PostgreSQL 18 Canlı Cədvəl Məlumatları |
-|---|---|
-| ![Dashboard](docs/screenshots/03_frontend_dashboard.png) | ![PostgreSQL](docs/screenshots/07_postgresql_tables_argon2id.png) |
+| ![Security Lab](docs/screenshots/04_frontend_security_lab.png) | ![PostgreSQL](docs/screenshots/07_postgresql_tables_argon2id.png) |
